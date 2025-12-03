@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motorola Fix Beeper - Pro Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=VT323&family=Caveat:wght@600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #2b2b2b;
+            --machine-body: #1a1a1a;
+            --machine-accent: #2c3e50;
+            --gold-accent: #d4af37;
+            --paper-white: #fdfbf7;
+            --text-main: #111;
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            background-color: var(--bg-color);
+            background-image: 
+                linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)),
+                url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23444' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            font-family: 'Courier Prime', monospace;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+
+        /* --- 打字机整体结构 --- */
+        .typewriter-body {
+            position: relative;
+            width: 680px;
+            background: linear-gradient(180deg, #3a3a3a 0%, #1a1a1a 100%);
+            border-radius: 15px 15px 40px 40px;
+            padding: 25px;
+            box-shadow: 
+                0 20px 50px rgba(0,0,0,0.8),
+                inset 0 2px 3px rgba(255,255,255,0.1),
+                inset 0 -5px 10px rgba(0,0,0,0.5);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 品牌铭牌 */
+        .brand-badge {
+            font-family: 'Special Elite', cursive;
+            color: #888;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            background: #111;
+            padding: 5px 15px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            margin-bottom: 15px;
+            text-shadow: 0 0 5px rgba(255,255,255,0.2);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        /* 黑色滚轴 */
+        .roller-container {
+            width: 110%; /* 比机身宽一点 */
+            height: 40px;
+            background: 
+                repeating-linear-gradient(
+                    90deg,
+                    #000,
+                    #000 4px,
+                    #222 6px,
+                    #000 8px
+                );
+            border-radius: 10px;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.5);
+            margin-bottom: -15px;
+            z-index: 5;
+            position: relative;
+        }
+        
+        .roller-knob {
+            position: absolute;
+            right: -20px;
+            top: 5px;
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle at 30% 30%, #555, #111);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        /* --- 纸张区域 --- */
+        .paper-guide {
+            background: #dcdcdc; /* 导纸板 */
+            width: 90%;
+            padding: 10px;
+            padding-bottom: 0;
+            border-radius: 2px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.2);
+        }
+
+        .active-paper {
+            background-color: var(--paper-white);
+            width: 100%;
+            min-height: 180px;
+            box-sizing: border-box;
+            padding: 30px;
+            box-shadow: 
+                0 1px 4px rgba(0,0,0,0.3),
+                0 0 40px rgba(0,0,0,0.1) inset; /* 纸张陈旧感 */
+            position: relative;
+            transition: transform 0.05s;
+            overflow: hidden;
+        }
+
+        #display-text {
+            color: var(--text-main);
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-all;
+            /* 默认字体 */
+            font-family: 'Special Elite', cursive; 
+            font-size: 20px;
+        }
+
+        /* 光标 */
+        .cursor {
+            display: inline-block;
+            width: 8px; /* 块状光标更复古 */
+            height: 1em;
+            background-color: rgba(0,0,0,0.6);
+            animation: blink 1s step-end infinite;
+            vertical-align: text-bottom;
+            margin-left: 2px;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* 隐藏输入框 */
+        #hidden-input {
+            position: absolute;
+            opacity: 0;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: text;
+        }
+
+        /* --- 控制面板 (金属拉丝风格) --- */
+        .controls-panel {
+            width: 100%;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .setting-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        select, input[type=range] {
+            background: #222;
+            color: #d4af37;
+            border: 1px solid #444;
+            padding: 5px;
+            font-family: 'Courier Prime', monospace;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        /* 开关样式 */
+        .toggle-sound {
+            cursor: pointer;
+            color: #666;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .toggle-sound.active { color: #d4af37; text-shadow: 0 0 5px #d4af37; }
+
+        /* 打印按钮 */
+        .print-btn {
+            background: linear-gradient(145deg, #c0392b, #a93226);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            font-family: 'Special Elite', cursive;
+            font-size: 1rem;
+            border-radius: 50px;
+            box-shadow: 
+                0 5px 0 #7c261e,
+                0 10px 10px rgba(0,0,0,0.4);
+            cursor: pointer;
+            transition: all 0.1s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .print-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 0 0 #7c261e;
+        }
+
+        /* --- 生成的卡片 --- */
+        .draggable-card {
+            position: absolute;
+            background: var(--paper-white);
+            padding: 25px;
+            width: 320px;
+            box-shadow: 
+                2px 2px 0 rgba(0,0,0,0.1), /* 纸张厚度 */
+                10px 15px 30px rgba(0,0,0,0.4);
+            color: var(--text-main);
+            cursor: grab;
+            z-index: 100;
+            /* 纸张纹理 */
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
+        }
+
+        .card-header {
+            border-bottom: 2px solid #000;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            font-size: 0.7rem;
+            font-family: 'Courier Prime', monospace;
+            display: flex;
+            justify-content: space-between;
+            opacity: 0.7;
+        }
+
+        .hint-text {
+            margin-top: 15px;
+            color: #666;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="typewriter-body">
+        <div class="brand-badge">MOTOROLA FIX BEEPER</div>
+        
+        <div class="roller-container">
+            <div class="roller-knob" title="Paper Feed"></div>
+        </div>
+        
+        <div class="paper-guide">
+            <div class="active-paper" id="paper-area">
+                <span id="display-text"></span><span class="cursor"></span>
+                <textarea id="hidden-input" autofocus></textarea>
+            </div>
+        </div>
+
+        <div class="controls-panel">
+            <div class="setting-group">
+                <select id="font-select">
+                    <option value="'Special Elite', cursive">Grunge (Special Elite)</option>
+                    <option value="'Courier Prime', monospace">Classic (Courier)</option>
+                    <option value="'VT323', monospace">Digital (VT323)</option>
+                    <option value="'Caveat', cursive">Handwritten (Caveat)</option>
+                </select>
+                
+                <input type="range" id="size-slider" min="14" max="32" value="20" title="Font Size">
+                
+                <div class="toggle-sound active" id="sound-toggle">
+                    <span>🔊 SOUND ON</span>
+                </div>
+            </div>
+
+            <button class="print-btn" id="print-btn">PRINT CARD</button>
+        </div>
+    </div>
+    
+    <div class="hint-text">Type... Clack... Print... Drag...</div>
+
+    <script>
+        // --- 配置与状态 ---
+        const state = {
+            soundEnabled: true,
+            currentFont: "'Special Elite', cursive",
+            currentSize: '20px'
+        };
+
+        const els = {
+            input: document.getElementById('hidden-input'),
+            display: document.getElementById('display-text'),
+            paper: document.getElementById('paper-area'),
+            fontSelect: document.getElementById('font-select'),
+            sizeSlider: document.getElementById('size-slider'),
+            soundToggle: document.getElementById('sound-toggle'),
+            printBtn: document.getElementById('print-btn')
+        };
+
+        // --- 音效引擎 (Web Audio API) ---
+        // 使用 AudioContext 实时生成声音，无需下载mp3
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playKeySound() {
+            if (!state.soundEnabled) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const t = audioCtx.currentTime;
+            
+            // 1. 击打声 (低频撞击)
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(100, t);
+            osc.frequency.exponentialRampToValueAtTime(40, t + 0.05);
+            gain.gain.setValueAtTime(0.5, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.05);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.05);
+
+            // 2. 机械噪音 (白噪声模拟弹簧声)
+            const bufferSize = audioCtx.sampleRate * 0.05; // 50ms
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const noiseGain = audioCtx.createGain();
+            noiseGain.gain.setValueAtTime(0.2, t);
+            noiseGain.gain.linearRampToValueAtTime(0, t + 0.05);
+            noise.connect(noiseGain);
+            noiseGain.connect(audioCtx.destination);
+            noise.start(t);
+        }
+
+        function playDingSound() {
+            if (!state.soundEnabled) return;
+            const t = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1200, t);
+            gain.gain.setValueAtTime(0.3, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 1.5); // 长尾音
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 1.5);
+        }
+
+        // --- 事件监听与逻辑 ---
+
+        // 1. 设置变更
+        els.fontSelect.addEventListener('change', (e) => {
+            state.currentFont = e.target.value;
+            els.display.style.fontFamily = state.currentFont;
+            els.input.focus();
+        });
+
+        els.sizeSlider.addEventListener('input', (e) => {
+            state.currentSize = e.target.value + 'px';
+            els.display.style.fontSize = state.currentSize;
+        });
+
+        els.soundToggle.addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            els.soundToggle.classList.toggle('active');
+            els.soundToggle.querySelector('span').innerText = state.soundEnabled ? '🔊 SOUND ON' : '🔇 MUTE';
+        });
+
+        // 2. 打字逻辑
+        els.input.addEventListener('input', (e) => {
+            const val = e.target.value;
+            els.display.textContent = val;
+            
+            // 播放音效
+            playKeySound();
+
+            // 纸张震动动画
+            els.paper.style.transform = `translateY(1px)`;
+            requestAnimationFrame(() => {
+                setTimeout(() => els.paper.style.transform = 'translateY(0)', 30);
+            });
+        });
+
+        els.paper.addEventListener('click', () => els.input.focus());
+
+        // 3. 生成卡片 (The Printing)
+        els.printBtn.addEventListener('click', async () => {
+            const text = els.input.value;
+            if (!text.trim()) return;
+
+            // 播放完成音效
+            playDingSound();
+
+            // 清空打字机
+            els.input.value = '';
+            els.display.textContent = '';
+            
+            await createCard(text);
+        });
+
+        async function createCard(text) {
+            const card = document.createElement('div');
+            card.className = 'draggable-card';
+            
+            // 继承当前设置的样式
+            card.style.fontFamily = state.currentFont;
+            card.style.fontSize = state.currentSize;
+
+            // 初始位置
+            const rect = els.paper.getBoundingClientRect();
+            card.style.left = (rect.left + 20) + 'px';
+            card.style.top = (rect.top + 20) + 'px';
+
+            // 头部
+            const header = document.createElement('div');
+            header.className = 'card-header';
+            header.innerHTML = `<span>NO. ${Math.floor(Math.random()*9999)}</span><span>FIX BEEPER</span>`;
+            card.appendChild(header);
+
+            // 内容容器
+            const content = document.createElement('div');
+            content.style.whiteSpace = 'pre-wrap';
+            content.style.wordBreak = 'break-all';
+            card.appendChild(content);
+
+            document.body.appendChild(card);
+            
+            makeDraggable(card);
+
+            // 自动打字效果
+            for (let i = 0; i < text.length; i++) {
+                content.textContent += text[i];
+                await new Promise(r => setTimeout(r, 40)); // 快速打印
+            }
+        }
+
+        // 4. 物理拖拽逻辑 (保持原汁原味)
+        function makeDraggable(el) {
+            let isDragging = false;
+            let startX, startY, initialLeft, initialTop;
+
+            el.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                el.style.zIndex = 1000;
+                el.style.transition = 'none'; // 拖拽时移除过渡，消除延迟感
+                startX = e.clientX;
+                startY = e.clientY;
+                const style = window.getComputedStyle(el);
+                initialLeft = parseInt(style.left || 0);
+                initialTop = parseInt(style.top || 0);
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                el.style.left = `${initialLeft + dx}px`;
+                el.style.top = `${initialTop + dy}px`;
+                el.style.transform = `rotate(1deg) scale(1.02)`;
+                el.style.boxShadow = `20px 20px 40px rgba(0,0,0,0.5)`;
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (isDragging) {
+                    isDragging = false;
+                    el.style.transition = 'box-shadow 0.2s';
+                    el.style.transform = `rotate(${Math.random() * 4 - 2}deg)`; // 随机掉落角度
+                    el.style.boxShadow = ''; // 恢复默认投影
+                    el.style.zIndex = 100;
+                }
+            });
+        }
+    </script>
+</body>
+</html>
